@@ -1,5 +1,11 @@
 # Changelog plugin M5Dial
 
+## 1.13
+
+- **Actions groupées libres** : la section est maintenant une liste (« Ajouter une action groupée »). Pour chacune : nom affiché, catégorie (Volets ou Lumières, qui choisit le menu du bouton), une ou deux actions (Ouvrir / Fermer ou Allumer / Éteindre), étage pour le compteur, compteur masquable, et une information facultative avec son texte (par exemple l'heure de fermeture automatique). Nécessite le firmware 3.4.
+- Les groupes déjà configurés sont repris automatiquement, rien à ressaisir. Tant qu'un bouton est en firmware 3.3 ou plus ancien, le plugin lui envoie les groupes qu'il connaît (Total, RDC, 1er, toutes les lumières) ; renvoyez la configuration après la mise à jour du firmware.
+- Firmware 3.4 : une seule ligne par groupe de lumières, avec deux icônes tactiles (allumer / éteindre) comme pour les volets ; demande de confirmation plus lisible, qui ne recouvre plus les icônes ; zone tactile des flèches corrigée quand aucune heure de fermeture n'est configurée ; un écran Volets ou Lumières s'affiche aussi s'il ne contient que des actions groupées.
+
 ## 1.12
 
 - Écran Distributeur : avec planningDistrib 0.1.6 ou plus récent (info « Manuel aujourd'hui »), le compteur du bouton n'affiche plus que les doses du planning (« 10 / 19 ») et les distributions manuelles à part (« +1 manuelle »). Le total ne dépasse donc plus les doses prévues. Nécessite le firmware 3.3.

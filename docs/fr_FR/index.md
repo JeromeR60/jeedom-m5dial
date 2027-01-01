@@ -214,7 +214,7 @@ Cochez les écrans à afficher sur le bouton, puis choisissez les commandes Jeed
 | **Présence** | mode actuel (Présent / Absent / Vacances), actions Présent et Absent, nombre de jours de vacances (info + curseur) |
 | **Lumières** | une ligne par lumière : nom affiché, étage, On / Off / État et, en option, luminosité, température de blanc (mireds) et couleur |
 | **Volets** | une ligne par volet : nom, étage, position (info et curseur), Monter / Descendre / Stop |
-| **Actions groupées** | tout allumer / éteindre, ouvrir / fermer tous les volets ou par étage, heure de fermeture automatique |
+| **Actions groupées** | une ligne par groupe, à définir librement : nom, catégorie (Volets ou Lumières), une ou deux actions, étage, information à afficher (voir §5.5). Nécessite le firmware 3.4 |
 | **Chauffage** | température ambiante, consigne (info, curseur, mini, maxi, pas), modes Confort / Eco / Nuit / Vacances / Off (seuls les modes renseignés apparaissent sur le bouton ; Eco nécessite le firmware 3.0), statut de chauffe, puissance, température extérieure. Le bouton **Importer depuis un thermostat** remplit la section à partir d'un équipement du plugin Thermostat. Champ **Planning** (facultatif) : équipement du plugin planningThermo, affiché sur une page supplémentaire de l'écran Chauffage (voir §5.4) |
 | **Capteurs** | une ligne par pièce : nom, température, humidité |
 | **Météo** | température, et en option humidité, icône de la condition, min / max, lever et coucher du soleil (voir §5.2) |
@@ -375,6 +375,25 @@ L'icône retour ou un glissement vers la droite reviennent à l'étape précéde
 Quand le thermostat est **verrouillé** (par exemple par un scénario vacances), la page affiche *Thermostat verrouillé – Vacances – Planning en pause* et ne propose aucune action.
 
 Les icônes de mode de l'écran Chauffage envoient toujours le mode directement au thermostat : ce choix reste actif jusqu'au prochain changement du planning.
+
+### 5.5 Actions groupées
+
+Une action groupée pilote plusieurs volets ou lumières d'un coup. Dans la section **Actions groupées**, cliquez sur **Ajouter une action groupée** autant de fois que nécessaire (16 au plus). Nécessite le firmware 3.4.
+
+| Champ | Rôle |
+| --- | --- |
+| **Nom affiché** | sans accent ; jusqu'à 12 caractères en grand, plus petit au-delà |
+| **Catégorie** | *Volets* ou *Lumières* : le groupe s'affiche en tête de cette liste sur le bouton |
+| **Ouvrir / Fermer** ou **Allumer / Éteindre** | commandes Jeedom qui pilotent le groupe (un virtuel ou un scénario par exemple). Une seule des deux suffit |
+| **Étage** | facultatif : le compteur (« Nb volets ouverts 2 / 5 ») ne prend que les volets ou lumières dont le champ Étage contient le même texte. Vide = tous |
+| **Masquer le compteur** | à cocher si le groupe ne correspond pas à un étage (ex. « Salon ») |
+| **Information** et **Texte devant l'information** | facultatif : ligne affichée sous le compteur, par exemple « Fermeture a » et l'heure de fermeture automatique |
+
+L'étage sert seulement au compteur : ce sont les commandes choisies qui décident de ce qui bouge ou s'allume.
+
+Sur le bouton, touchez l'icône voulue, puis touchez-la de nouveau dans les 3 secondes pour confirmer.
+
+Les groupes configurés avec une version plus ancienne du plugin sont repris automatiquement. Après la mise à jour du firmware en 3.4, renvoyez la configuration au bouton pour qu'il reçoive tous vos groupes.
 
 ---
 

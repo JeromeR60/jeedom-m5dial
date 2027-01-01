@@ -255,6 +255,7 @@ class m5dial extends eqLogic {
 		unset($config['device']);
 		$config = self::completerPlanning($config, $this->getHumanName());
 		$config = self::completerPlanningsDistrib($config, $this->getHumanName());
+		$config = $this->adapterGroupes($config);
 		$message = json_encode($config, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 		if (strlen($message) > 8000) {
 			throw new Exception(__('Configuration trop grande pour le bouton (8 Ko maximum)', __FILE__) . ' : ' . strlen($message) . ' ' . __('octets', __FILE__));
@@ -262,6 +263,48 @@ class m5dial extends eqLogic {
 		mqtt2::publish($this->getTopicConfig(), $message, array('retain' => true, 'qos' => 1));
 		$this->checkAndUpdateCmd('config_erreur', '');
 		log::add(__CLASS__, 'info', $this->getHumanName() . ' ' . __('configuration envoyée', __FILE__) . ' (' . strlen($message) . ' ' . __('octets', __FILE__) . ')');
+	}
+
+	// Les actions groupees sont une liste libre depuis le plugin 1.13 ; un bouton
+	// dont le firmware est anterieur au 3.4 ne connait que les anciens groupes
+	// fixes : on lui envoie ceux qui correspondent.
+	private function adapterGroupes($_config) {
+		if (!isset($_config['groupes']) || !is_array($_config['groupes']) || !isset($_config['groupes'][0])) {
+			return $_config;
+		}
+		$cmd = $this->getCmd('info', 'version');
+		$version = is_object($cmd) ? (string) $cmd->execCmd() : '';
+		if ($version == '' || version_compare($version, '3.4', '>=')) {
+			return $_config;
+		}
+		$anciens = array();
+		$ignores = array();
+		foreach ($_config['groupes'] as $groupe) {
+			$lumieres = (isset($groupe['categorie']) && $groupe['categorie'] == 'lumieres');
+			$etage = isset($groupe['etage']) ? trim($groupe['etage']) : '';
+			$cles = array('' => 'tousLesVolets', 'RDC' => 'voletsRDC', '1er' => 'volets1er');
+			if ($lumieres) {
+				$cle = ($etage == '') ? 'toutesLesLumieres' : '';
+			} else {
+				$cle = isset($cles[$etage]) ? $cles[$etage] : '';
+			}
+			if ($cle == '' || isset($anciens[$cle]) || !empty($groupe['sansCompteur'])) {
+				$ignores[] = isset($groupe['nom']) ? $groupe['nom'] : '?';
+				continue;
+			}
+			$anciens[$cle] = array(
+				($lumieres ? 'allumer' : 'ouvrir') => isset($groupe['action1']) ? intval($groupe['action1']) : 0,
+				($lumieres ? 'eteindre' : 'fermer') => isset($groupe['action2']) ? intval($groupe['action2']) : 0
+			);
+			if ($cle == 'tousLesVolets' && !empty($groupe['info'])) {
+				$anciens['heureFermetureAuto'] = array('infoTexte' => intval($groupe['info']));
+			}
+		}
+		$_config['groupes'] = (count($anciens) > 0) ? $anciens : new stdClass();
+		if (count($ignores) > 0) {
+			log::add(__CLASS__, 'warning', $this->getHumanName() . ' ' . __('actions groupées non envoyées (firmware 3.4 nécessaire, puis renvoyer la configuration)', __FILE__) . ' : ' . implode(', ', $ignores));
+		}
+		return $_config;
 	}
 
 	// Message vide retenu : le bouton efface sa configuration MQTT et revient

@@ -11,6 +11,7 @@
  *   c : chemin dans l'objet ("actions.present", "tempRangeMireds.0")
  *   l : libelle
  *   t : 'info' / 'action' (commande Jeedom), 'texte', 'nombre',
+ *       'choix' (liste fixe), 'case' (case a cocher),
  *       'planning' ou 'planningDistrib' (liste des equipements du plugin
  *       planningThermo / planningDistrib)
  *   d : aide (facultatif)
@@ -58,17 +59,17 @@ var M5DIAL_SECTIONS = [
     ]
   },
   {
-    cle: 'groupes', titre: '{{Actions groupées}}', icone: 'fas fa-layer-group', liste: false,
+    cle: 'groupes', titre: '{{Actions groupées}}', icone: 'fas fa-layer-group', liste: true, ajout: '{{Ajouter une action groupée}}',
+    nouveau: { categorie: 'volets' },
     champs: [
-      { c: 'toutesLesLumieres.allumer', l: '{{Tout allumer}}', t: 'action' },
-      { c: 'toutesLesLumieres.eteindre', l: '{{Tout éteindre}}', t: 'action' },
-      { c: 'tousLesVolets.ouvrir', l: '{{Tous les volets : ouvrir}}', t: 'action' },
-      { c: 'tousLesVolets.fermer', l: '{{Tous les volets : fermer}}', t: 'action' },
-      { c: 'voletsRDC.ouvrir', l: '{{Volets RDC : ouvrir}}', t: 'action' },
-      { c: 'voletsRDC.fermer', l: '{{Volets RDC : fermer}}', t: 'action' },
-      { c: 'volets1er.ouvrir', l: '{{Volets 1er : ouvrir}}', t: 'action' },
-      { c: 'volets1er.fermer', l: '{{Volets 1er : fermer}}', t: 'action' },
-      { c: 'heureFermetureAuto.infoTexte', l: '{{Heure de fermeture automatique (info)}}', t: 'info', d: '{{Affichée sur l\'écran Volets}}' }
+      { c: 'nom', l: '{{Nom affiché}}', t: 'texte', max: 18, d: '{{Sans accent (police du bouton). 12 caractères au plus pour rester en grand}}' },
+      { c: 'categorie', l: '{{Catégorie}}', t: 'choix', choix: [['volets', '{{Volets}}'], ['lumieres', '{{Lumières}}']], d: '{{Menu du bouton où l\'action groupée s\'affiche, en tête de liste}}' },
+      { c: 'action1', l: '{{Ouvrir}}', lLumieres: '{{Allumer}}', t: 'action', d: '{{Une seule des deux actions suffit}}' },
+      { c: 'action2', l: '{{Fermer}}', lLumieres: '{{Éteindre}}', t: 'action', d: '{{Une seule des deux actions suffit}}' },
+      { c: 'etage', l: '{{Étage}}', t: 'texte', d: '{{Facultatif. Le compteur ne prend que les volets ou lumières de cet étage (même texte que dans leur champ Étage). Vide = tous}}' },
+      { c: 'sansCompteur', l: '{{Masquer le compteur}}', t: 'case', d: '{{À cocher si le groupe ne correspond pas à un étage (ex. Salon)}}' },
+      { c: 'info', l: '{{Information}}', t: 'info', d: '{{Facultatif : affichée sous le compteur, par exemple une heure de fermeture automatique}}' },
+      { c: 'infoTexte', l: '{{Texte devant l\'information}}', t: 'texte', d: '{{Facultatif, sans accent. Exemple : Fermeture a}}' }
     ]
   },
   {
@@ -154,10 +155,43 @@ var M5DIAL_MENU = [
   { cle: 'badges', l: '{{Badges RFID}}' }
 ]
 
+// Un ecran est actif s'il a sa section, ou (Volets, Lumieres) une action groupee.
+function m5dialEcranActif(_cle) {
+  if (m5dialConfig[_cle] !== undefined) return true
+  return Array.isArray(m5dialConfig.groupes) && m5dialConfig.groupes.some(function (g) {
+    return (g.categorie || 'volets') === _cle && (g.action1 || g.action2)
+  })
+}
+
+// Ancien format (avant le plugin 1.13) : groupes fixes dans un objet. Converti en
+// liste a l'ouverture de l'editeur, sans rien perdre.
+function m5dialConvertirGroupes(_conf) {
+  var a = _conf.groupes
+  if (a === undefined || Array.isArray(a)) return
+  a = a || {}
+  var liste = []
+  var ajouter = function (_source, _cle1, _cle2, _groupe) {
+    if (!_source || (!_source[_cle1] && !_source[_cle2])) return
+    if (_source[_cle1]) _groupe.action1 = _source[_cle1]
+    if (_source[_cle2]) _groupe.action2 = _source[_cle2]
+    liste.push(_groupe)
+  }
+  var total = { nom: 'Total', categorie: 'volets' }
+  if (a.heureFermetureAuto && a.heureFermetureAuto.infoTexte) {
+    total.info = a.heureFermetureAuto.infoTexte
+    total.infoTexte = 'Fermeture a'
+  }
+  ajouter(a.tousLesVolets, 'ouvrir', 'fermer', total)
+  ajouter(a.voletsRDC, 'ouvrir', 'fermer', { nom: 'RDC', categorie: 'volets', etage: 'RDC' })
+  ajouter(a.volets1er, 'ouvrir', 'fermer', { nom: '1er', categorie: 'volets', etage: '1er' })
+  ajouter(a.toutesLesLumieres, 'allumer', 'eteindre', { nom: 'Tout', categorie: 'lumieres' })
+  _conf.groupes = liste
+}
+
 // Ordre actuel des ecrans actifs : d'abord la liste "menu", puis les autres
 // ecrans actifs dans l'ordre par defaut.
 function m5dialOrdreMenu() {
-  var actifs = M5DIAL_MENU.filter(function (m) { return m5dialConfig[m.cle] !== undefined }).map(function (m) { return m.cle })
+  var actifs = M5DIAL_MENU.filter(function (m) { return m5dialEcranActif(m.cle) }).map(function (m) { return m.cle })
   var ordre = []
   ;(Array.isArray(m5dialConfig.menu) ? m5dialConfig.menu : []).forEach(function (c) {
     if (actifs.indexOf(c) >= 0 && ordre.indexOf(c) < 0) ordre.push(c)
@@ -274,14 +308,23 @@ function m5dialEcrireJson() {
 /* ------------------------------------------------------------------ */
 /* Affichage                                                           */
 /* ------------------------------------------------------------------ */
-function m5dialHtmlChamp(_champ, _cle, _index, _valeur) {
+function m5dialHtmlChamp(_champ, _cle, _index, _valeur, _element) {
+  var libelle = (_champ.lLumieres && _element && _element.categorie === 'lumieres') ? _champ.lLumieres : _champ.l
   var attrs = ' data-section="' + _cle + '" data-index="' + _index + '" data-chemin="' + _champ.c + '"'
   var aide = _champ.d ? ' <sup><i class="fas fa-question-circle tooltips" title="' + _champ.d + '"></i></sup>' : ''
   var html = '<div class="form-group">'
-  html += '<label class="col-sm-4 control-label">' + _champ.l + aide + '</label>'
+  html += '<label class="col-sm-4 control-label">' + libelle + aide + '</label>'
   html += '<div class="col-sm-7">'
   if (M5DIAL_PLANNINGS[_champ.t] !== undefined) {
     html += m5dialHtmlPlanning(_champ.t, attrs, _valeur)
+  } else if (_champ.t === 'choix') {
+    html += '<select class="form-control input-sm m5dialSaisie"' + attrs + ' data-type="choix">'
+    _champ.choix.forEach(function (o) {
+      html += '<option value="' + o[0] + '"' + (o[0] === _valeur ? ' selected' : '') + '>' + o[1] + '</option>'
+    })
+    html += '</select>'
+  } else if (_champ.t === 'case') {
+    html += '<input type="checkbox" class="m5dialSaisie"' + attrs + ' data-type="case"' + (_valeur ? ' checked' : '') + '>'
   } else if (_champ.t === 'info' || _champ.t === 'action') {
     var id = (_valeur !== undefined && _valeur !== 0) ? _valeur : ''
     html += '<div class="input-group input-group-sm">'
@@ -292,7 +335,7 @@ function m5dialHtmlChamp(_champ, _cle, _index, _valeur) {
     html += '</span></div>'
   } else {
     var type = (_champ.t === 'nombre') ? 'number" step="any' : 'text'
-    html += '<input class="form-control input-sm m5dialSaisie" type="' + type + '"' + attrs + ' data-type="' + _champ.t + '" value="' + (_valeur !== undefined ? String(_valeur).replace(/"/g, '&quot;') : '') + '">'
+    html += '<input class="form-control input-sm m5dialSaisie" type="' + type + '"' + (_champ.max ? ' maxlength="' + _champ.max + '"' : '') + attrs + ' data-type="' + _champ.t + '" value="' + (_valeur !== undefined ? String(_valeur).replace(/"/g, '&quot;') : '') + '">'
   }
   html += '</div></div>'
   return html
@@ -357,6 +400,7 @@ function m5dialAfficher() {
     $('#div_m5dialEditeur').hide()
     return
   }
+  m5dialConvertirGroupes(conf)
   m5dialConfig = conf
   $('#div_m5dialEditeur').show()
   var html = m5dialHtmlMenu()
@@ -387,7 +431,7 @@ function m5dialAfficher() {
           if (i > 0) html += ' <a class="btn btn-xs btn-default pull-right m5dialMonter" data-section="' + s.cle + '" data-index="' + i + '" title="{{Monter}}" style="margin-right:4px;"><i class="fas fa-arrow-up"></i></a>'
           html += '</legend>'
           s.champs.forEach(function (c) {
-            html += m5dialHtmlChamp(c, s.cle, i, m5dialLire(el, c.c))
+            html += m5dialHtmlChamp(c, s.cle, i, m5dialLire(el, c.c), el)
           })
           html += '</fieldset>'
         })
@@ -456,8 +500,14 @@ $('#div_m5dialEditeur').off('change', '.m5dialSaisie').on('change', '.m5dialSais
   var v = $(this).val()
   if ($(this).attr('data-type') === 'nombre') {
     v = (v === '') ? '' : Number(v)
+  } else if ($(this).attr('data-type') === 'case') {
+    v = $(this).is(':checked') ? true : ''
   }
   m5dialModifier($(this), v)
+  if ($(this).attr('data-chemin') === 'categorie') {
+    m5dialAfficher() // libelles Ouvrir / Allumer et menu du bouton
+    return
+  }
   if ($(this).attr('data-chemin') === 'nom') {
     $(this).closest('fieldset').find('legend').contents().first().replaceWith(document.createTextNode($(this).val() || '{{Sans nom}}'))
   }
@@ -493,7 +543,8 @@ $('#div_m5dialEditeur').off('change', '.m5dialSectionActive').on('change', '.m5d
 $('#div_m5dialEditeur').off('click', '.m5dialAjouter').on('click', '.m5dialAjouter', function () {
   var cle = $(this).attr('data-section')
   if (!Array.isArray(m5dialConfig[cle])) m5dialConfig[cle] = []
-  m5dialConfig[cle].push({ nom: '' })
+  var section = M5DIAL_SECTIONS.find(function (x) { return x.cle === cle })
+  m5dialConfig[cle].push(Object.assign({ nom: '' }, section.nouveau || {}))
   m5dialEcrireJson()
   m5dialAfficher()
 })
