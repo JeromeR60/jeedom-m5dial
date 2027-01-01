@@ -1,6 +1,6 @@
 {
     "name":  "M5Dial pour Jeedom",
-    "version":  "3.4",
+    "version":  "3.6",
     "new_install_prompt_erase":  true,
     "builds":  [
                    {
