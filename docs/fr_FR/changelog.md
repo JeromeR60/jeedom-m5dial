@@ -1,5 +1,9 @@
 # Changelog plugin M5Dial
 
+## 1.14
+
+- Nouvel écran **Accès** pour un portail ou une porte de garage commandés par un contact sec : pour chaque accès, un nom, un dessin (portail ou garage), la commande du contact et le détecteur d'ouverture (avec une case pour l'inverser). Le bouton affiche **Ouvert** ou **Ferme** d'après le détecteur, et envoie l'impulsion en deux appuis. Nécessite le firmware 3.7 (voir la documentation §5.6).
+
 ## 1.13
 
 - **Actions groupées libres** : la section est maintenant une liste (« Ajouter une action groupée »). Pour chacune : nom affiché, catégorie (Volets ou Lumières, qui choisit le menu du bouton), une ou deux actions (Ouvrir / Fermer ou Allumer / Éteindre), étage pour le compteur, compteur masquable, et une information facultative avec son texte (par exemple l'heure de fermeture automatique). Nécessite le firmware 3.4.

@@ -5,7 +5,7 @@ Le plugin **M5Dial** permet d'utiliser des boutons **M5Stack M5Dial** (écran ro
 Depuis Jeedom, vous pouvez :
 
 - **superviser** chaque bouton (en ligne, version, signal Wi-Fi, mémoire…) ;
-- **configurer ses écrans** (lumières, volets, chauffage, présence, capteurs, météo, distributeurs, badges RFID) sans recompiler le firmware ;
+- **configurer ses écrans** (lumières, volets, chauffage, présence, capteurs, météo, distributeurs, portail et garage, badges RFID) sans recompiler le firmware ;
 - **appairer** un nouveau bouton en quelques secondes, sans mot de passe à saisir ;
 - **mettre à jour le firmware** de tous les boutons, depuis Jeedom ou directement depuis GitHub ;
 - **afficher et piloter vos plannings** (facultatif) : planning du thermostat avec le plugin [planningThermo](https://github.com/JeromeR60/jeedom-planningThermo) (§5.4) et planning des distributeurs avec le plugin [planningDistrib](https://github.com/JeromeR60/jeedom-planningDistributeur) (§5.3). Ces deux plugins s'installent séparément ; sans eux, les écrans Chauffage et Distributeur fonctionnent normalement.
@@ -219,6 +219,7 @@ Cochez les écrans à afficher sur le bouton, puis choisissez les commandes Jeed
 | **Capteurs** | une ligne par pièce : nom, température, humidité |
 | **Météo** | température, et en option humidité, icône de la condition, min / max, lever et coucher du soleil (voir §5.2) |
 | **Distributeurs** | une ligne par distributeur (croquettes…) : nom, planning planningDistrib (facultatif), commande curseur qui distribue, doses mini / maxi, état de connexion (voir §5.3) |
+| **Accès** | une ligne par portail ou porte de garage : nom, dessin, commande du contact sec, détecteur d'ouverture (voir §5.6). Nécessite le firmware 3.7 |
 | **Badges RFID** | commande message appelée quand un badge est passé, commande pour enregistrer un nouveau badge, et info qui renvoie le résultat à afficher (voir l'exemple complet au §5.1) |
 
 > Écrivez les noms affichés **sans accents** : la police du bouton ne les contient pas.
@@ -232,7 +233,7 @@ Pour annuler, **Revenir à la configuration locale** rend au bouton son `config.
 
 ### Onglet « JSON »
 
-Il contient la configuration générée par l'onglet *Écrans du bouton*. Vous pouvez aussi la coller ou la modifier à la main. Sections reconnues : `presence`, `lumieres`, `volets`, `voletPositionFermee`, `groupes`, `chauffage`, `capteurs`, `meteo`, `distributeurs`, `badges`, `menu`. Les commandes des plannings (`chauffage.planning`, champs `planning…` des distributeurs) sont ajoutées automatiquement par le plugin à l'envoi : le JSON ne garde que l'équipement de planning choisi. La section `device` est ignorée (le bouton garde son nom et son broker). Taille maximale : **8 Ko**.
+Il contient la configuration générée par l'onglet *Écrans du bouton*. Vous pouvez aussi la coller ou la modifier à la main. Sections reconnues : `presence`, `lumieres`, `volets`, `voletPositionFermee`, `groupes`, `chauffage`, `capteurs`, `meteo`, `distributeurs`, `acces`, `badges`, `menu`. Les commandes des plannings (`chauffage.planning`, champs `planning…` des distributeurs) sont ajoutées automatiquement par le plugin à l'envoi : le JSON ne garde que l'équipement de planning choisi. La section `device` est ignorée (le bouton garde son nom et son broker). Taille maximale : **8 Ko**.
 
 En cas d'erreur, le bouton garde sa configuration précédente et renseigne la commande *Dernière erreur de configuration*.
 
@@ -394,6 +395,28 @@ L'étage sert seulement au compteur : ce sont les commandes choisies qui décide
 Sur le bouton, touchez l'icône voulue, puis touchez-la de nouveau dans les 3 secondes pour confirmer.
 
 Les groupes configurés avec une version plus ancienne du plugin sont repris automatiquement. Après la mise à jour du firmware en 3.4, renvoyez la configuration au bouton pour qu'il reçoive tous vos groupes.
+
+### 5.6 Écran Accès (portail, garage)
+
+Pour un portail ou une porte de garage commandés par un **contact sec** (une impulsion sur le moteur), avec un **détecteur d'ouverture**. Dans la section **Accès**, cliquez sur **Ajouter un accès** pour chacun (8 au plus). Nécessite le firmware 3.7.
+
+| Champ | Rôle |
+| --- | --- |
+| **Nom affiché** | sans accent, par exemple « Portail » |
+| **Dessin** | *Portail* ou *Porte de garage* |
+| **Commande du contact** | action Jeedom qui donne **une impulsion**. Si votre module attend un « On » puis un « Off », réglez l'impulsion dans le module, ou passez par un scénario Jeedom |
+| **Détecteur d'ouverture** | info binaire : 1 = ouvert, 0 = fermé |
+| **Inverser le détecteur** | à cocher si le bouton affiche « Ouvert » quand c'est fermé |
+
+Sur le bouton : **appuyez** (bouton ou tap sur l'écran), « Confirmer ? » s'affiche ; **appuyez une seconde fois dans les 3 secondes** pour envoyer l'impulsion (sinon la demande est annulée). Avec plusieurs accès, tournez la molette ou glissez du doigt pour passer de l'un à l'autre.
+
+À savoir :
+
+- L'état affiché vient **uniquement du détecteur** : il change quand le détecteur change, pas au moment de l'appui. « Inconnu » s'affiche tant que Jeedom n'a pas reçu de valeur.
+- C'est le moteur qui décide de l'effet d'une impulsion (ouvrir, arrêter, refermer). Le bouton ne sait pas si la porte est en mouvement ou arrêtée à mi-course.
+- Si Jeedom est injoignable, l'appui est refusé (bip grave).
+
+> **Sécurité** : le bouton ne remplace pas les sécurités du moteur (cellules, détection d'obstacle), qui doivent être en place et fonctionner. N'actionnez une porte que si vous la voyez, et n'installez pas un bouton avec cet écran dans un endroit accessible de l'extérieur.
 
 ---
 

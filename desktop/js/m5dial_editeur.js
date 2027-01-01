@@ -132,6 +132,17 @@ var M5DIAL_SECTIONS = [
     ]
   },
   {
+    cle: 'acces', titre: '{{Accès (portail, garage)}}', icone: 'fas fa-warehouse', liste: true, ajout: '{{Ajouter un accès}}',
+    nouveau: { type: 'portail' },
+    champs: [
+      { c: 'nom', l: '{{Nom affiché}}', t: 'texte', max: 18, d: '{{Sans accent (police du bouton). Nécessite le firmware 3.7}}' },
+      { c: 'type', l: '{{Dessin}}', t: 'choix', choix: [['portail', '{{Portail}}'], ['garage', '{{Porte de garage}}']] },
+      { c: 'action', l: '{{Commande du contact}}', t: 'action', d: '{{Action qui donne une impulsion sur le contact sec. La durée de l\'impulsion se règle dans le module, ou dans un scénario Jeedom}}' },
+      { c: 'etatInfo', l: '{{Détecteur d\'ouverture (info binaire)}}', t: 'info', d: '{{1 = ouvert, 0 = fermé. Si c\'est l\'inverse, cochez la case ci-dessous}}' },
+      { c: 'inverser', l: '{{Inverser le détecteur}}', t: 'case', d: '{{À cocher si le bouton affiche Ouvert quand c\'est fermé}}' }
+    ]
+  },
+  {
     cle: 'badges', titre: '{{Badges RFID}}', icone: 'fas fa-id-card', liste: false,
     champs: [
       { c: 'setUid', l: '{{Badge passé (message)}}', t: 'action', d: '{{Action message du virtuel Badges (UID lu)}}' },
@@ -152,6 +163,7 @@ var M5DIAL_MENU = [
   { cle: 'capteurs', l: '{{Capteurs}}' },
   { cle: 'meteo', l: '{{Météo}}' },
   { cle: 'distributeurs', l: '{{Distributeurs}}' },
+  { cle: 'acces', l: '{{Accès}}' },
   { cle: 'badges', l: '{{Badges RFID}}' }
 ]
 
